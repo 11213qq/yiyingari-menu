@@ -20,6 +20,7 @@
   <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/f6.woff2" crossorigin>
   <link rel="stylesheet" href="./assets/fonts.css">
   <link rel="stylesheet" href="./assets/site.css"><link rel="stylesheet" href="./assets/mobile.css">
+  <link rel="stylesheet" href="./assets/i18n.css">
 </head>
 <body>
 <a class="yy-skip" href="#main">Ana içeriğe geç</a>
@@ -40,6 +41,7 @@
       <img src="./assets/logo.png" alt="Yiyingari" width="224" height="62">
     </a>
     <nav aria-label="Ana gezinme">
+      <button class="lang-toggle lang-toggle--menu" type="button" data-lang-toggle aria-label="Dil: Türkçe. İngilizceye geç"><span data-l="tr">TR</span><span class="lang-sep" aria-hidden="true">|</span><span data-l="en">ENG</span></button>
       <a href="./">Ana sayfa</a>
       <a href="./">Çark Çevir!</a>
       <button class="tray-btn" type="button" data-open-tray aria-label="Masa listem">
@@ -168,6 +170,7 @@
 <div id="yy-toast" class="yy-toast" role="status" aria-live="polite"></div>
 
 <script src="./assets/deployment.js" defer></script>
+<script src="./assets/i18n.js" defer></script>
 <script src="./assets/app.js" defer></script>
 </body>
 </html>
