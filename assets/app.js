@@ -256,15 +256,20 @@
   let menuQuery = "";
   let menuSort = "default";
 
+  const catIcons = {
+    all: '<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>',
+    ekmek: '<path d="M3 13c0-4 4-7 9-7s9 3 9 7v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M3 13h18M8 9.5l1.5 1.5M12 9l1.5 1.5M16 9.5l1.5 1.5"/>',
+    porsiyon: '<circle cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="3.5"/><path d="M3 4v5M5 4v5M4 9v11M21 4c-1.5 1-2 3-2 5h2v11"/>',
+    balik: '<path d="M2 12c3-5 9-7 14-4 2 1 3 2.5 4 4-1 1.5-2 3-4 4-5 3-11 1-14-4z"/><path d="M20 12l2-3v6zM8 12v.01M12 9c1 2 1 4 0 6"/>',
+    salata: '<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M7 12c0-3 2-6 5-6s5 3 5 6M12 6v6M9 8c1 1 2 2 3 4"/>'
+  };
+  const catIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true">${catIcons[id]}</svg>`;
+
   function renderMenuFilters() {
     const el = $("menu-filters");
     if (!el) return;
-    const allBtn = `<button class="home-tab" type="button" data-menu-cat="all" aria-pressed="${menuCat === "all"}">Tümü (${products.length})</button>`;
-    const catBtns = categories.map(c => {
-      const cnt = products.filter(p => p.cat === c.id).length;
-      return `<button class="home-tab" type="button" data-menu-cat="${c.id}" aria-pressed="${menuCat === c.id}">${c.label} (${cnt})</button>`;
-    }).join("");
-    el.innerHTML = allBtn + catBtns;
+    const tab = (id, label, cnt) => `<button class="mtab" type="button" data-menu-cat="${id}" aria-pressed="${menuCat === id}"><span class="mtab-ic">${catIcon(id)}</span><span class="mtab-label">${label}</span><span class="visually-hidden">, ${cnt} ürün</span></button>`;
+    el.innerHTML = tab("all", "Tümü", products.length) + categories.map(c => tab(c.id, c.label, products.filter(p => p.cat === c.id).length)).join("");
   }
 
   function renderMenuPage() {
@@ -283,34 +288,30 @@
       if (!items.length) return "";
       shown += items.length;
       return `
-        <section style="padding-block:24px 12px" aria-labelledby="cat-${c.id}">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line-strong);padding-bottom:12px;margin-bottom:24px">
-            <h2 id="cat-${c.id}" style="margin:0;font-size:clamp(22px,2.4vw,28px);font-weight:600;letter-spacing:-0.02em;color:var(--ink)">${c.label}</h2>
-            <span style="font-size:13px;font-weight:500;color:var(--muted)">${items.length} çeşit</span>
-          </div>
-          <div class="menu-grid" data-count="${items.length}">
+        <section class="mgroup" aria-labelledby="cat-${c.id}">
+          <header class="mgroup-head">
+            <span class="mgroup-ic">${catIcon(c.id)}</span>
+            <h2 id="cat-${c.id}">${c.label}</h2>
+            <span class="mgroup-count">${items.length} çeşit</span>
+          </header>
+          <div class="mgrid">
             ${items.map(({ p, i }, idx) => {
               const soldOut = p.available === false;
-              const badge = soldOut ? `<span class="dish-badge" aria-hidden="true">Tükendi</span>` : (p.badge ? `<span class="dish-badge${p.warm ? " warm" : ""}" aria-hidden="true">${p.badge}</span>` : "");
-              const isHeroDish = c.id === "ekmek" && idx === 0;
+              const eager = c.id === "ekmek" && idx < 4;
+              const qty = tray[i] || 0;
               return `
-                <article class="dish-card${(tray[i] || 0) > 0 ? " in-tray" : ""}"${soldOut ? ' style="opacity:.72"' : ""}>
-                  <div class="dish-top">
-                    <button class="dish-media" type="button" data-item="${i}" aria-label="${p.name} detaylarını gör">
-                      <img src="${images[p.img]}" alt="${p.name}" width="640" height="640" loading="${isHeroDish ? "eager" : "lazy"}"${isHeroDish ? ' fetchpriority="high"' : ""} decoding="async">
-                    </button>
-                    ${badge}
-                  </div>
-                  <div class="dish-body">
-                    <span class="dish-cat">${c.label}</span>
-                    <h3 class="dish-title">${p.name}</h3>
-                    <p class="dish-desc">${p.desc}</p>
-                    <div class="dish-foot">
-                      <span class="row-price">${fmt(p.price)}</span>
-                      <div style="display:flex;gap:6px;align-items:center">
-                        <button class="yy-btn" style="min-height:36px;padding:0 12px;font-size:13px" type="button" data-item="${i}">Detay</button>
-                        ${actionControlMarkup(p, i)}
-                      </div>
+                <article class="mcard${qty > 0 ? " in-tray" : ""}${soldOut ? " is-out" : ""}" style="--blob:${i % 4}">
+                  <button class="mcard-plate" type="button" data-item="${i}" aria-label="${p.name} detaylarını gör">
+                    <span class="mcard-state">${soldOut ? "Tükendi" : p.badge || "Mevcut"}</span>
+                    <span class="mcard-price">${fmt(p.price)}</span>
+                    <img src="${images[p.img]}" alt="" width="640" height="640" loading="${eager ? "eager" : "lazy"}"${idx === 0 && c.id === "ekmek" ? ' fetchpriority="high"' : ""} decoding="async">
+                  </button>
+                  <div class="mcard-body">
+                    <h3 class="mcard-name">${p.name}</h3>
+                    <p class="mcard-desc">${p.desc}</p>
+                    <div class="mcard-foot">
+                      <button class="mcard-more" type="button" data-item="${i}">İncele <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+                      ${actionControlMarkup(p, i)}
                     </div>
                   </div>
                 </article>
@@ -472,33 +473,181 @@
   dialog?.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
   dialog?.addEventListener("close", () => { document.body.style.overflow = ""; cleanup(); cleanup = () => {}; });
 
+  /* Masa & Sipariş */
+  const TABLE_COUNT = 100;
+  const TABLE_TTL = 6 * 3600000;
+  const statusLabels = {
+    yeni: "Alındı, sırada",
+    hazirlaniyor: "Hazırlanıyor",
+    serviste: "Masana geldi",
+    kapandi: "Hesap kapandı",
+    iptal: "İptal edildi"
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function getTable() {
+    const saved = store.read("table", null);
+    if (saved && saved.n >= 1 && saved.n <= TABLE_COUNT && saved.ts + TABLE_TTL > Date.now()) return saved.n;
+    return null;
+  }
+  function setTable(n) {
+    n = Number(n);
+    if (Number.isInteger(n) && n >= 1 && n <= TABLE_COUNT) { store.write("table", { n, ts: Date.now() }); return n; }
+    store.write("table", null);
+    return null;
+  }
+  // Masadaki QR kod: .../menu.html?masa=12
+  (() => {
+    const q = new URLSearchParams(location.search).get("masa");
+    if (q && setTable(q)) {
+      const url = new URL(location.href);
+      url.searchParams.delete("masa");
+      history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+  })();
+
+  let myOrders = store.read("orders", []).filter(o => o && o.id && o.token && o.created + day > Date.now());
+  let orderOutbox = false;
+  function saveMyOrders() { store.write("orders", myOrders.map(({ id, token, no, created }) => ({ id, token, no, created }))); }
+
+  async function refreshMyOrders() {
+    await Promise.all(myOrders.map(async o => {
+      try {
+        const res = await api("/api/orders/" + o.id, { headers: { Authorization: "Bearer " + o.token } });
+        Object.assign(o, { status: res.status, items: res.items, total: res.total, table: res.table });
+      } catch (err) {
+        if (/bulunamadı/i.test(err.message)) o.gone = true;
+      }
+    }));
+    myOrders = myOrders.filter(o => !o.gone);
+    saveMyOrders();
+  }
+
+  function myOrdersMarkup() {
+    const list = myOrders.filter(o => o.status).slice().reverse();
+    if (!list.length) return "";
+    return `
+      <div class="order-box">
+        <span class="pref-title">Siparişlerim</span>
+        ${list.map(o => `
+          <div class="order-row" data-status="${esc(o.status)}">
+            <div>
+              <strong>#${o.no} · Masa ${o.table}</strong>
+              <div class="tray-line-price">${(o.items || []).map(x => `${x.qty}× ${esc(x.name)}`).join(", ")} · ${fmtPlain(o.total || 0)}</div>
+            </div>
+            <div class="order-status">
+              <span class="order-pill">${statusLabels[o.status] || o.status}</span>
+              ${o.status === "yeni" ? `<button type="button" class="order-cancel" data-cancel-order="${o.id}">İptal</button>` : ""}
+            </div>
+          </div>`).join("")}
+      </div>`;
+  }
+
+  function tableMarkup(table) {
+    if (table) {
+      return `
+        <div class="table-box">
+          <span><span class="pref-title">Masan</span> <strong class="table-no">${table}</strong></span>
+          <button type="button" class="order-cancel" id="table-change">Değiştir</button>
+        </div>`;
+    }
+    return `
+      <label class="table-box">
+        <span class="pref-title">Masa numaran</span>
+        <select id="table-select" class="sort-select" aria-label="Masa numarası">
+          <option value="">Seç</option>
+          ${Array.from({ length: TABLE_COUNT }, (_, i) => `<option value="${i + 1}">Masa ${i + 1}</option>`).join("")}
+        </select>
+      </label>`;
+  }
+
+  function callButtonsMarkup(table) {
+    if (!table) return "";
+    return `
+      <div class="call-box">
+        <button class="yy-btn" type="button" data-call="garson">Garson çağır</button>
+        <button class="yy-btn" type="button" data-call="hesap">Hesabı iste</button>
+      </div>`;
+  }
+
   /* Masa Listem Modal */
   function openTrayModal() {
+    async function poll() {
+      if (!dialog?.open || $("yy-title")?.textContent !== "Masa listem") return;
+      if (myOrders.length) {
+        const statuses = () => JSON.stringify(myOrders.map(o => o.status));
+        const before = statuses();
+        await refreshMyOrders();
+        if (statuses() !== before && dialog.open && $("yy-title")?.textContent === "Masa listem") {
+          const box = content.querySelector(".order-box");
+          if (box) { box.outerHTML = myOrdersMarkup(); bindOrderButtons(); }
+          else renderTray();
+        }
+      }
+      trayPollTimer = setTimeout(poll, 8000);
+    }
+
+    function bindOrderButtons() {
+      content.querySelectorAll("[data-cancel-order]").forEach(b => b.onclick = async () => {
+        const o = myOrders.find(x => x.id === b.dataset.cancelOrder);
+        if (!o) return;
+        b.disabled = true;
+        try {
+          const res = await api("/api/orders/" + o.id, { method: "DELETE", headers: { Authorization: "Bearer " + o.token } });
+          o.status = res.status;
+          saveMyOrders();
+          toast("Sipariş iptal edildi");
+        } catch (err) { toast(err.message); }
+        renderTray();
+      });
+      content.querySelectorAll("[data-call]").forEach(b => b.onclick = async () => {
+        const table = getTable();
+        if (!table) return;
+        b.disabled = true;
+        try {
+          await post(`/api/tables/${table}/call`, { type: b.dataset.call });
+          toast(b.dataset.call === "hesap" ? "Hesap isteğin iletildi" : "Garson masana geliyor");
+        } catch (err) { toast(err.message); b.disabled = false; }
+      });
+      const change = content.querySelector("#table-change");
+      if (change) change.onclick = () => { setTable(null); renderTray(); content.querySelector("#table-select")?.focus(); };
+      const select = content.querySelector("#table-select");
+      if (select) select.onchange = () => { if (setTable(select.value)) renderTray(); };
+    }
+
     function renderTray() {
+      const savedFocus = dialog?.contains(document.activeElement)
+        ? document.activeElement
+        : null;
       const entries = Object.entries(tray).map(([idx, qty]) => ({ index: Number(idx), qty, p: products[Number(idx)] })).filter(x => x.p);
+      const table = getTable();
       if (!entries.length) {
         showDialog("Masa listem", `
-          <p>Masa listen henüz boş. Menüdeki <strong>+</strong> düğmelerine dokunarak sipariş listeni oluşturabilir ve toplam tutarı görebilirsin.</p>
+          <p>${myOrders.length ? "Bir şey daha istersen menüden ekleyip yeni sipariş gönderebilirsin." : "Masa listen boş. Menüde bir yemeğin yanındaki <strong>+</strong> ile başlayabilirsin."}</p>
+          ${myOrdersMarkup()}
+          ${callButtonsMarkup(table)}
           <a class="yy-btn yy-primary" href="./menu.html">Menüye git</a>
         `);
+        bindOrderButtons();
         return;
       }
       const total = entries.reduce((sum, x) => sum + x.p.price * x.qty, 0);
-      const perPerson = Math.ceil(total / splitPeople);
+      const perPerson = Number((total / splitPeople).toFixed(2));
       showDialog("Masa listem", `
-        <p style="margin-top:0;color:var(--muted);font-size:14px">Seçimlerini hazırlayıp kasada veya ekibe gösterebilirsin.</p>
+        ${tableMarkup(table)}
         <div class="tray-list">
           ${entries.map(({ index, qty, p }) => `
             <div class="tray-row">
-              <img src="${images[p.img]}" alt="${p.name}" width="48" height="48">
+              <img src="${images[p.img] || ""}" alt="" width="48" height="48">
               <div>
                 <strong>${p.name}</strong>
-                <div style="font-size:13px;color:var(--muted)">${fmtPlain(p.price)} × ${qty} = <strong>${fmtPlain(p.price * qty)}</strong></div>
+                ${p.available === false ? '<span class="stock-label">Tükendi</span>' : ""}
+                <div class="tray-line-price">${fmtPlain(p.price)} × ${qty} = <strong>${fmtPlain(p.price * qty)}</strong></div>
               </div>
               <div class="tray-qty">
                 <button type="button" data-tray-dec="${index}" aria-label="${p.name} azalt">−</button>
                 <span>${qty}</span>
-                <button type="button" data-tray-inc="${index}" aria-label="${p.name} artır">+</button>
+                <button type="button" ${p.available === false ? "disabled" : ""} data-tray-inc="${index}" aria-label="${p.name} artır">+</button>
               </div>
             </div>
           `).join("")}
@@ -509,22 +658,70 @@
             ${prefOptions.map(opt => `<button class="pref-chip" type="button" data-pref="${opt}" aria-pressed="${trayPrefs.includes(opt)}">${opt}</button>`).join("")}
           </div>
         </div>
-        <div class="tray-total"><span>Tahmini toplam</span><span>${fmtPlain(total)}</span></div>
+        <div class="tray-total" aria-live="polite"><span>Tahmini toplam</span><span>${fmtPlain(total)}</span></div>
         <div class="split-box">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-size:13px;font-weight:700">Kişi başı böl</span>
+            <span style="font-size:13px;font-weight:700">Hesabı böl</span>
             <div class="split-pills">
               ${[1, 2, 3, 4].map(n => `<button class="split-pill" type="button" data-split="${n}" aria-pressed="${splitPeople === n}">${n}</button>`).join("")}
             </div>
           </div>
           <span style="font-size:14px;font-weight:800">${splitPeople > 1 ? `Kişi başı ${fmtPlain(perPerson)}` : "Tek hesap"}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <button class="yy-btn yy-primary" type="button" id="tray-copy">Listeyi kopyala</button>
+        <label class="order-note">
+          <span class="pref-title">Mutfağa not</span>
+          <input id="order-note" type="text" maxlength="200" placeholder="Örn. biri az pişmiş olsun" value="${esc(store.read("note", ""))}">
+        </label>
+        <button class="yy-btn yy-primary order-send" type="button" id="order-send" ${table ? "" : "disabled"}>
+          ${table ? `Siparişi gönder · Masa ${table}` : "Önce masa numaranı seç"}
+        </button>
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px">
+          <button class="yy-btn" type="button" id="tray-copy">Listeyi kopyala</button>
           <button class="yy-btn" type="button" id="tray-clear">Listeyi temizle</button>
         </div>
-        <p style="margin:10px 0 0;color:var(--muted);font-size:12.5px">Sipariş ve ödeme işletmede yapılır.</p>
+        ${myOrdersMarkup()}
+        ${callButtonsMarkup(table)}
+        <p class="dialog-note tray-payment">Ödeme masada ya da kasada yapılır.</p>
       `);
+      bindOrderButtons();
+      const noteInput = content.querySelector("#order-note");
+      noteInput.oninput = () => store.write("note", noteInput.value);
+      content.querySelector("#order-send").onclick = async () => {
+        const btn = content.querySelector("#order-send");
+        const tableNo = getTable();
+        if (!tableNo || orderOutbox) return;
+        orderOutbox = true;
+        btn.disabled = true;
+        btn.textContent = "Gönderiliyor...";
+        try {
+          const res = await post("/api/orders", {
+            table: tableNo,
+            items: entries.map(({ index, qty }) => ({ id: index, qty })),
+            prefs: trayPrefs,
+            note: noteInput.value
+          });
+          myOrders.push({ id: res.id, token: res.token, no: res.no, created: res.created, status: res.status, items: res.items, total: res.total, table: res.table });
+          saveMyOrders();
+          tray = {}; trayPrefs = []; splitPeople = 1;
+          store.write("prefs", []); store.write("note", "");
+          saveTray();
+          toast(`Siparişin mutfakta! (#${res.no})`);
+        } catch (err) {
+          toast(err.message);
+          syncLivePrices();
+        } finally {
+          orderOutbox = false;
+          renderTray();
+        }
+      };
+      if (savedFocus) {
+        const attribute = ["data-tray-inc", "data-tray-dec", "data-pref", "data-split", "id"].find(name => savedFocus.hasAttribute(name));
+        if (attribute) {
+          const value = CSS.escape(savedFocus.getAttribute(attribute));
+          const target = content.querySelector(`[${attribute}="${value}"]:not(:disabled)`);
+          (target || content.querySelector("[data-tray-dec]") || dialog.querySelector("header button"))?.focus();
+        }
+      }
       content.querySelectorAll("[data-tray-inc]").forEach(b => b.onclick = () => { updateTrayQty(Number(b.dataset.trayInc), 1); renderTray(); });
       content.querySelectorAll("[data-tray-dec]").forEach(b => b.onclick = () => { updateTrayQty(Number(b.dataset.trayDec), -1); renderTray(); });
       content.querySelectorAll("[data-split]").forEach(b => b.onclick = () => { splitPeople = Number(b.dataset.split); renderTray(); });
@@ -544,7 +741,10 @@
       };
     }
     renderTray();
+    clearTimeout(trayPollTimer);
+    trayPollTimer = setTimeout(poll, 0);
   }
+  let trayPollTimer;
   document.querySelectorAll("[data-open-tray]").forEach(b => b.addEventListener("click", openTrayModal));
 
   /* Mood-Based Ne Yesem? */

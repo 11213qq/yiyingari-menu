@@ -1388,3 +1388,28 @@ body.has-tray .yy-toast { bottom: 84px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Masa siparişi */
+.dialog-note { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.tray-payment { margin: 10px 0 0; font-size: 12.5px; }
+.tray-line-price { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.stock-label { margin-left: 6px; color: #a62b20; font-size: 12px; font-weight: 700; }
+.table-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; margin-bottom: 14px; background: var(--stone); border: 1px solid var(--line); }
+.table-box .pref-title { display: inline; margin: 0 6px 0 0; }
+.table-box select { min-width: 120px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 16px; }
+.table-no { font-family: var(--serif); font-size: 22px; font-variant-numeric: tabular-nums; }
+.order-note { display: grid; gap: 6px; margin-bottom: 12px; }
+.order-note input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 16px; }
+.order-note input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+.order-send { width: 100%; min-height: 50px; font-size: 16px; }
+.order-send:disabled { opacity: .55; cursor: not-allowed; }
+.order-box { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.order-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.order-status { display: flex; align-items: center; gap: 8px; }
+.order-pill { padding: 4px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--stone); color: var(--ink); border: 1px solid var(--line-strong); }
+.order-row[data-status="hazirlaniyor"] .order-pill { background: #f6e7c4; border-color: #d8b166; }
+.order-row[data-status="serviste"] .order-pill { background: #d6efe2; border-color: #8cc5a6; color: #155e3b; }
+.order-row[data-status="iptal"] .order-pill, .order-row[data-status="kapandi"] .order-pill { opacity: .7; }
+.order-cancel { min-height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; }
+.order-cancel:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+.call-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
