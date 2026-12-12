@@ -32,13 +32,14 @@
     strip.replaceChildren();
     const add=document.createElement('button'); add.type='button';add.className='social-story social-add';
     add.setAttribute('aria-label','Hikâye Ekle');
-    add.innerHTML='<span class="story-ring"><img src="./assets/avatar-ece.jpg" alt=""><span class="story-plus" aria-hidden="true">+</span></span><span>Hikâye Ekle</span>';
-    add.onclick=upload;
+    add.innerHTML='<span class="story-ring"><span class="story-add-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-4.5 4.5-6.5 8-6.5s7 2 8 6.5"/></svg></span><span class="story-plus" aria-hidden="true">+</span></span><span>Hikâye Ekle</span>';
+    add.onclick=upload;strip.append(add);
+    const seen=readSeen();
     stories.forEach((story,index)=>{
-      const button=document.createElement('button');button.type='button';button.className='social-story';
+      const button=document.createElement('button');button.type='button';button.className='social-story'+(seen.includes(story.id)?' is-seen':'');
       button.setAttribute('aria-label',story.name+' hikâyesini aç');
       const ring=document.createElement('span');ring.className='story-ring';
-      const img=document.createElement('img');img.src=story.image;img.alt='';ring.append(img);
+      const img=document.createElement('img');img.src=story.avatar||story.image;img.alt='';ring.append(img);
       const name=document.createElement('span');name.textContent=story.name;
       button.append(ring,name);button.onclick=()=>view(index);strip.append(button);
     });
@@ -53,8 +54,10 @@
     } catch { stories=samples; }
     render();
   }
+  function readSeen(){try{return JSON.parse(localStorage.getItem('yiyingari.seenStories'))||[];}catch{return [];}}
+  function markSeen(id){const seen=readSeen();if(seen.includes(id))return;seen.push(id);try{localStorage.setItem('yiyingari.seenStories',JSON.stringify(seen.slice(-50)));}catch{}strip.querySelectorAll('.social-story:not(.social-add)')[stories.findIndex(s=>s.id===id)]?.classList.add('is-seen');}
   function view(index) {
-    const story=stories[index];open(story.name);
+    const story=stories[index];open(story.name);markSeen(story.id);
     const meta=document.createElement('p');meta.className='story-meta';meta.textContent=story.sample?'Örnek hikâye · Tanıtım içeriği':'Yeni hikâye · 24 saat görünür';
     const img=document.createElement('img');img.className='story-full';img.src=story.image;img.alt=story.caption||story.name+' tarafından paylaşılan fotoğraf';
     const caption=document.createElement('p');caption.textContent=story.caption||'Kuşadası’ndan bir an.';
