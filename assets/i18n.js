@@ -237,6 +237,10 @@
     "Çarkı çevir": "Spin the wheel",
     "Çark dönüyor…": "Spinning…",
     "Bugünkü hakkını kullandın": "You’ve used today’s spin",
+    "Çark Çevir": "Spin the Wheel",
+    "Çarkı Çevir!": "Spin the Wheel!",
+    "Balık Çeşitleri": "Fish Varieties",
+    "Tebrikler!": "Congratulations!",
 
     // Games
     "Bir oyun seç, siparişin hazırlanırken keyfine bak.": "Pick a game and have fun while your order is prepared.",
@@ -345,6 +349,7 @@
     [/^Kapalı kart (\d+)$/, m => `Hidden card ${m[1]}`],
     [/^(\d+) yıldız$/, m => `${m[1]} stars`],
     [/^Sonucun: (.+) \((\d+) sa (\d+) dk sonra tekrar çevirebilirsin\)$/, m => `Your result: ${t(m[1])} (spin again in ${m[2]} h ${m[3]} min)`],
+    [/^Bugünün lezzeti: (.+)$/, m => `Today’s flavour: ${t(m[1])}`],
     [/^(.+) masa listene eklendi$/, m => `${t(m[1])} added to your table list`],
     [/^(.+) listene eklendi$/, m => `${t(m[1])} added to your list`],
     [/^(.+) hikâyesini aç$/, m => `Open ${m[1]}’s story`],

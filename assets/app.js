@@ -729,6 +729,77 @@
     content.querySelector("#quiz-restart").onclick = () => openQuiz();
   }
 
+  /* Full-screen prize wheel (#wheel-screen on the home page) */
+  const wheelShort = { "Sardalya Ekmek": "Sardalya", "Hamsi Ekmek": "Hamsi", "Mezgit Ekmek": "Mezgit", "Kalamar Ekmek": "Kalamar", "Midye Ekmek": "Midye" };
+  let wheelRotation = 0, wheelTimer = 0, wheelBuilt = false;
+  function wheelEls() {
+    const screen = $("wheel-screen");
+    return { screen, disc: $("wheel-disc"), result: screen.querySelector(".wheel-result"), buttons: screen.querySelectorAll("[data-wheel-spin]"), label: screen.querySelector(".wheel-spin-label") };
+  }
+  function buildWheel() {
+    const { screen, disc } = wheelEls();
+    disc.innerHTML = prizeList.map((name, i) => {
+      const p = products.find(x => x.name === name);
+      const a = i * 60 * Math.PI / 180, r = 30;
+      return `<div class="wheel-seg ${i % 2 ? "is-dark" : "is-light"}" data-seg="${i}" style="left:calc(50% + ${(r * Math.sin(a)).toFixed(2)}%);top:calc(50% - ${(r * Math.cos(a)).toFixed(2)}%)">
+        <div class="wheel-seg-inner"><b>${wheelShort[name] || name}</b><img src="${images[p.img]}" alt="" width="96" height="96" loading="lazy" decoding="async"></div></div>`;
+    }).join("");
+    screen.querySelectorAll("[data-wheel-spin]").forEach(b => b.addEventListener("click", spinWheel));
+    screen.querySelector("[data-wheel-close]").addEventListener("click", () => screen.close());
+    screen.querySelector("[data-wheel-quiz]").addEventListener("click", () => { screen.close(); openQuiz(); });
+    screen.addEventListener("close", () => { document.body.style.overflow = ""; });
+    wheelBuilt = true;
+  }
+  function setWheelRotation(deg, animate) {
+    const { disc } = wheelEls();
+    const inners = disc.querySelectorAll(".wheel-seg-inner");
+    const parts = [disc, ...inners];
+    if (!animate) parts.forEach(el => { el.style.transition = "none"; });
+    wheelRotation = deg;
+    disc.style.transform = `rotate(${deg}deg)`;
+    inners.forEach(el => { el.style.transform = `translate(-50%, -50%) rotate(${-deg}deg)`; });
+    if (!animate) { void disc.offsetWidth; parts.forEach(el => { el.style.transition = ""; }); }
+  }
+  function syncWheelSaved() {
+    const { screen, disc, result, buttons, label } = wheelEls();
+    const saved = store.read("spin", null);
+    const valid = saved && saved.time + day > Date.now() && prizeList.includes(saved.name);
+    disc.querySelectorAll(".wheel-seg").forEach((s, i) => s.classList.toggle("is-won", !!valid && prizeList[i] === saved.name));
+    buttons.forEach(b => { b.disabled = !!valid; });
+    screen.classList.remove("is-spinning");
+    if (!valid) { label.textContent = "Çarkı Çevir!"; result.textContent = ""; return null; }
+    const leftMs = Math.max(0, saved.time + day - Date.now());
+    const hrs = Math.floor(leftMs / 3600000), mins = Math.floor((leftMs % 3600000) / 60000);
+    label.textContent = "Bugünkü hakkını kullandın";
+    result.textContent = `Sonucun: ${saved.name} (${hrs} sa ${mins} dk sonra tekrar çevirebilirsin)`;
+    return saved;
+  }
+  function openWheelScreen() {
+    const { screen } = wheelEls();
+    if (!wheelBuilt) buildWheel();
+    clearTimeout(wheelTimer);
+    const saved = syncWheelSaved();
+    setWheelRotation(saved ? -prizeList.indexOf(saved.name) * 60 : 0, false);
+    if (!screen.open) { screen.showModal(); document.body.style.overflow = "hidden"; }
+  }
+  function spinWheel() {
+    if (syncWheelSaved()) return;
+    const { screen, result, buttons, label } = wheelEls();
+    const index = Math.floor(Math.random() * prizeList.length);
+    store.write("spin", { time: Date.now(), name: prizeList[index] });
+    const jitter = Math.random() * 40 - 20;
+    const target = ((-index * 60 + jitter - wheelRotation) % 360 + 360) % 360;
+    buttons.forEach(b => { b.disabled = true; });
+    label.textContent = "Çark dönüyor…"; result.textContent = "";
+    screen.classList.add("is-spinning");
+    setWheelRotation(wheelRotation + 360 * 6 + target, true);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    wheelTimer = setTimeout(() => {
+      syncWheelSaved();
+      result.textContent = `Tebrikler! Bugünün lezzeti: ${prizeList[index]}`;
+    }, reduced ? 0 : 4700);
+  }
+
   /* Actions: Wheel, Games, Fortune, Story */
   const actions = {
     review() {
@@ -736,6 +807,7 @@
     },
     quiz() { openQuiz(); },
     wheel() {
+      if ($("wheel-screen")) { openWheelScreen(); return; }
       showDialog("Çark Çevir!", `
         <p style="margin-top:0;font-size:14px;color:var(--muted)">Ürün çarkını çevir, günün lezzetini keşfet. Bu tarayıcıda 24 saatte bir çevirebilirsin.</p>
         <div class="yy-wheel-wrap"><div class="yy-wheel-pointer" aria-hidden="true"></div><div class="yy-disk">${buildWheelSVG()}</div></div>
